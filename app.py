@@ -372,7 +372,7 @@ def generate_pdf(data, services, addresses):
     pdf.set_xy(10, warranty_y + 7)
     pdf.set_font("Helvetica", "", 7.5)
     pdf.set_text_color(80, 80, 80)
-    warranty = str(data.get("warranty_text", "")).strip() or "No warranty specified."
+    warranty = str(data.get("warranty_text", "")).strip() or ""
     pdf.multi_cell(95, 4, warranty)
 
     # Términos generales separados de las garantías.
