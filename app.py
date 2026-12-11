@@ -265,13 +265,13 @@ for i in range(3):
         pdf.set_fill_color(*pdf.azul_vivo)
         pdf.rect(totals_x, totals_y + 23, 90, 14, 'F')
     
-    pdf.set_xy(totals_x, totals_y + 24)
-    pdf.set_font("Helvetica", "B", 16)
-    pdf.set_text_color(255, 255, 255)
-    pdf.cell(total_col_w, 12, "Total:", align='R')
+        pdf.set_xy(totals_x, totals_y + 24)
+        pdf.set_font("Helvetica", "B", 16)
+        pdf.set_text_color(255, 255, 255)
+        pdf.cell(total_col_w, 12, "Total:", align='R')
     
     pdf.set_font("Helvetica", "B", 18)
-      final_total = data.get("grand_total", total_gral)
+    final_total = data.get("grand_total", total_gral)
 
     pdf.cell(
         val_col_w,
