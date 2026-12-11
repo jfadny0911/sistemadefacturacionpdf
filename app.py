@@ -78,6 +78,41 @@ st.markdown(
         color: #243247 !important;
     }
 
+    /* Interruptor de impuestos estilo iPhone / AssistiveTouch */
+    [data-testid="stToggle"] [role="switch"],
+    [data-testid="stToggle"] button[role="switch"] {
+        width: 46px !important;
+        min-width: 46px !important;
+        height: 27px !important;
+        min-height: 27px !important;
+        border: 0 !important;
+        border-radius: 999px !important;
+        background: #34c759 !important;
+        box-shadow: none !important;
+        transition: background-color .2s ease-in-out !important;
+    }
+    [data-testid="stToggle"] [role="switch"][aria-checked="false"],
+    [data-testid="stToggle"] button[role="switch"][aria-checked="false"] {
+        background: #c7c7cc !important;
+    }
+    [data-testid="stToggle"] [role="switch"] > div,
+    [data-testid="stToggle"] button[role="switch"] > div {
+        width: 21px !important;
+        height: 21px !important;
+        border-radius: 50% !important;
+        background: #ffffff !important;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .25) !important;
+    }
+    [data-testid="stToggle"] [role="switch"]:focus-visible,
+    [data-testid="stToggle"] button[role="switch"]:focus-visible {
+        outline: 3px solid rgba(52, 199, 89, .25) !important;
+        outline-offset: 2px !important;
+    }
+    [data-testid="stToggle"] label,
+    [data-testid="stToggle"] label span {
+        color: #243247 !important;
+    }
+
     /* Pestañas */
     button[data-baseweb="tab"] {
         color: #475569 !important;
@@ -401,11 +436,11 @@ with create_tab:
     due_date = c3.date_input("Due Date", value=date.today())
 
     st.subheader("🧾 Taxes")
-    tax_enabled = st.checkbox(
+    tax_enabled = st.toggle(
         "Apply state tax to this invoice",
         value=True,
         key="tax_enabled",
-        help="Desactiva esta opción si la factura no debe incluir impuestos.",
+        help="Desliza el interruptor para activar o desactivar los impuestos.",
     )
 
     if tax_enabled:
