@@ -369,7 +369,6 @@ def generate_pdf(data, services, addresses):
     pdf.set_xy(10, warranty_y)
     pdf.set_font("Helvetica", "B", 10)
     pdf.set_text_color(*pdf.azul_vivo)
-    pdf.cell(95, 6, "WARRANTIES")
     pdf.set_xy(10, warranty_y + 7)
     pdf.set_font("Helvetica", "", 7.5)
     pdf.set_text_color(80, 80, 80)
