@@ -284,7 +284,7 @@ for i in range(3):
     
         pdf.set_font("Helvetica", "", 9)
         pdf.set_text_color(80, 80, 80)
-         terms_text = ( "***WARRANTY BEGINS FROM THE DATE OF THE INVOICE***\n"
+         terms_text = ("***WARRANTY BEGINS FROM THE DATE OF THE INVOICE***\n"
         "Please send payment within 30 days of receiving this invoice. There will be a 10% "
         "interest charge per month on late invoice. For installation on a new garage "
         "door, it has a 1-year warranty on factory defects and installation by HENRRY DOORS "
