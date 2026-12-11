@@ -41,14 +41,75 @@ conn = get_connection()
 st.markdown(
     """
     <style>
-    .stApp { background-color: #f5f7fb; }
-    h1, h2, h3 { color: #163a69; }
+    /* Tema claro: evita texto blanco sobre fondo claro */
+    :root { color-scheme: light; }
+    .stApp,
+    [data-testid="stAppViewContainer"],
+    [data-testid="stMain"] {
+        background-color: #f5f7fb !important;
+        color: #243247 !important;
+    }
+
+    /* Texto general y encabezados */
+    html, body, [class*="css"], p, span, label,
+    [data-testid="stWidgetLabel"],
+    [data-testid="stMarkdownContainer"],
+    [data-testid="stCaptionContainer"] {
+        color: #243247;
+    }
+    h1, h2, h3, h4 {
+        color: #163a69 !important;
+    }
+
+    /* Campos de entrada: fondo blanco y texto oscuro */
+    input, textarea,
+    [data-baseweb="select"] > div,
+    [data-baseweb="input"] > div {
+        background-color: #ffffff !important;
+        color: #243247 !important;
+        border-color: #cbd5e1 !important;
+    }
+    input::placeholder, textarea::placeholder {
+        color: #64748b !important;
+        opacity: 1;
+    }
+    [data-testid="stDateInput"] input,
+    [data-testid="stNumberInput"] input {
+        color: #243247 !important;
+    }
+
+    /* Pestañas */
+    button[data-baseweb="tab"] {
+        color: #475569 !important;
+    }
+    button[data-baseweb="tab"][aria-selected="true"] {
+        color: #163a69 !important;
+    }
+
+    /* Botones azul corporativo y hover naranja */
     div.stButton > button, div.stDownloadButton > button {
-        background: #163a69; color: white; border: 0; border-radius: 8px;
+        background: #163a69 !important;
+        color: #ffffff !important;
+        border: 0;
+        border-radius: 8px;
         padding: .55rem 1rem;
     }
     div.stButton > button:hover, div.stDownloadButton > button:hover {
-        background: #ffa500; color: #163a69; border-color: #ffa500;
+        background: #ffa500 !important;
+        color: #163a69 !important;
+        border-color: #ffa500 !important;
+    }
+
+    /* Mantener la barra lateral oscura con texto blanco */
+    [data-testid="stSidebar"] {
+        background-color: #202020 !important;
+    }
+    [data-testid="stSidebar"] * {
+        color: #f8fafc;
+    }
+    [data-testid="stSidebar"] input {
+        background-color: #303030 !important;
+        color: #ffffff !important;
     }
     </style>
     """,
