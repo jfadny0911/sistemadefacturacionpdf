@@ -303,10 +303,15 @@ def generate_pdf(data, services, addresses):
         totals_y = 25
     pdf.set_fill_color(*pdf.gris_fondo)
     pdf.rect(110, totals_y - 2, 90, 34, "F")
+    tax_label = (
+        f"Tax ({tax_rate}%):"
+        if data.get("tax_enabled", tax_rate > 0)
+        else "Tax (not applied):"
+    )
     rows = [
         ("Sub-total:", f"${subtotal:,.2f}"),
         ("Discount:", f"${discount:,.2f}"),
-        (f"Tax ({tax_rate}%):", f"${tax_amount:,.2f}"),
+        (tax_label, f"${tax_amount:,.2f}"),
     ]
     for index, (label, value) in enumerate(rows):
         pdf.set_xy(112, totals_y + index * 7)
@@ -394,8 +399,26 @@ with create_tab:
     inv_no = c1.text_input("Invoice #")
     client_name = c2.text_input("Client Name")
     due_date = c3.date_input("Due Date", value=date.today())
-    selected_state = st.selectbox("State Tax", list(STATE_TAXES.keys()))
-    tax_rate = STATE_TAXES[selected_state]
+
+    st.subheader("🧾 Taxes")
+    tax_enabled = st.checkbox(
+        "Apply state tax to this invoice",
+        value=True,
+        key="tax_enabled",
+        help="Desactiva esta opción si la factura no debe incluir impuestos.",
+    )
+
+    if tax_enabled:
+        selected_state = st.selectbox(
+            "State Tax",
+            list(STATE_TAXES.keys()),
+            key="selected_tax_state",
+        )
+        tax_rate = STATE_TAXES[selected_state]
+    else:
+        selected_state = "No tax"
+        tax_rate = 0.0
+        st.caption("Taxes are disabled. No tax will be added to this invoice.")
 
     st.subheader("📍 Project Addresses")
     for i, address in enumerate(list(st.session_state.address_rows)):
@@ -432,11 +455,21 @@ with create_tab:
         st.rerun()
 
     current_total = money(current_total)
-    tax_amount = money(current_total * Decimal(str(tax_rate)) / Decimal("100"))
+    tax_amount = (
+        money(current_total * Decimal(str(tax_rate)) / Decimal("100"))
+        if tax_enabled
+        else Decimal("0.00")
+    )
     grand_total = money(current_total + tax_amount)
+
+    tax_summary = (
+        f"**Tax ({tax_rate}% - {selected_state}):** ${tax_amount:,.2f}"
+        if tax_enabled
+        else "**Tax:** Not applied ($0.00)"
+    )
     st.info(
         f"**Subtotal:** ${current_total:,.2f}\n\n"
-        f"**Tax ({tax_rate}%):** ${tax_amount:,.2f}\n\n"
+        f"{tax_summary}\n\n"
         f"### Total Final: ${grand_total:,.2f}"
     )
 
@@ -503,6 +536,7 @@ with create_tab:
                         "due_date": due_date.strftime("%m/%d/%Y"),
                         "payable_to": my_payable,
                         "state": selected_state,
+                        "tax_enabled": tax_enabled,
                         "tax_rate": tax_rate,
                         "tax_amount": float(tax_amount),
                         "grand_total": float(grand_total),
