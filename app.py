@@ -364,7 +364,20 @@ def generate_pdf(data, services, addresses):
     pdf.cell(43, 10, "TOTAL:", align="R")
     pdf.cell(43, 10, f"${grand_total:,.2f}", align="R")
 
-    terms_y = min(totals_y + 42, 245)
+    # Garantías personalizadas por factura (antes de Terms and Conditions).
+    warranty_y = min(totals_y + 42, 218)
+    pdf.set_xy(10, warranty_y)
+    pdf.set_font("Helvetica", "B", 10)
+    pdf.set_text_color(*pdf.azul_vivo)
+    pdf.cell(95, 6, "WARRANTIES")
+    pdf.set_xy(10, warranty_y + 7)
+    pdf.set_font("Helvetica", "", 7.5)
+    pdf.set_text_color(80, 80, 80)
+    warranty = str(data.get("warranty_text", "")).strip() or "No warranty specified."
+    pdf.multi_cell(95, 4, warranty)
+
+    # Términos generales separados de las garantías.
+    terms_y = pdf.get_y() + 5
     pdf.set_xy(10, terms_y)
     pdf.set_font("Helvetica", "B", 10)
     pdf.set_text_color(*pdf.azul_vivo)
@@ -373,12 +386,10 @@ def generate_pdf(data, services, addresses):
     pdf.set_font("Helvetica", "", 7.5)
     pdf.set_text_color(80, 80, 80)
     terms = (
-        "***WARRANTY BEGINS FROM THE DATE OF THE INVOICE***\n"
+        "***WARRANTY BEGINS FROM THE DATE OF THE INVOICE***\\n"
         "Please send payment within 30 days of receiving this invoice. There will be a 10% "
-        "interest charge per month on late invoice. For installation on a new garage door, "
-        "it has a 1-year warranty on factory defects and installation by HENRRY DOORS. "
-        "We are not responsible for damages or bad manipulation when opening or closing "
-        "the garage door. Opener warranty: 6 months."
+        "interest charge per month on late invoice. We are not responsible for damages "
+        "or bad manipulation when opening or closing the garage door."
     )
     pdf.multi_cell(95, 4, terms)
 
@@ -454,6 +465,19 @@ with create_tab:
         selected_state = "No tax"
         tax_rate = 0.0
         st.caption("Taxes are disabled. No tax will be added to this invoice.")
+
+    st.subheader("🛡️ Guarantees")
+    warranty_text = st.text_area(
+        "Warranty details for this invoice",
+        value=(
+            "New garage door installation: 1-year warranty on factory defects "
+            "and installation. Garage door opener: 6-month warranty."
+        ),
+        height=100,
+        key="invoice_warranty_text",
+        help="Edita este texto para cada factura. Se imprimirá en el PDF antes de Terms and Conditions.",
+        placeholder="Write the warranty conditions for this invoice...",
+    )
 
     st.subheader("📍 Project Addresses")
     for i, address in enumerate(list(st.session_state.address_rows)):
@@ -570,6 +594,7 @@ with create_tab:
                         "date": invoice_date,
                         "due_date": due_date.strftime("%m/%d/%Y"),
                         "payable_to": my_payable,
+                        "warranty_text": warranty_text.strip(),
                         "state": selected_state,
                         "tax_enabled": tax_enabled,
                         "tax_rate": tax_rate,
@@ -662,6 +687,7 @@ with history_tab:
                                         # La tabla original no almacena due_date; se muestra la fecha de factura.
                                         "due_date": format_date(row["fecha_hoy"]),
                                         "payable_to": my_payable,
+                                        "warranty_text": "",
                                         "state": str(row.get("state") or "N/A"),
                                         "tax_rate": saved_tax_rate,
                                         "tax_amount": float(saved_tax),
