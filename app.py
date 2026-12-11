@@ -262,8 +262,8 @@ for i in range(3):
         pdf.set_text_color(30, 30, 30)
         pdf.cell(val_col_w, 7, vals[i], align='R')
 
-    pdf.set_fill_color(*pdf.azul_vivo)
-    pdf.rect(totals_x, totals_y + 23, 90, 14, 'F')
+        pdf.set_fill_color(*pdf.azul_vivo)
+        pdf.rect(totals_x, totals_y + 23, 90, 14, 'F')
     
     pdf.set_xy(totals_x, totals_y + 24)
     pdf.set_font("Helvetica", "B", 16)
