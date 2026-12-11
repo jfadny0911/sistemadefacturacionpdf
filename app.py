@@ -142,12 +142,11 @@ class ModernInvoice(FPDF):
         self.set_font("Helvetica", "B", 10)
         self.cell(50, 5, "HENRRY'S GARAGE", ln=False)
         self.set_xy(pago_x, 85)
+        self.set_font("Helvetica", "", 10)
+        self.cell(label_pago, 5, "State:")
 
-self.set_font("Helvetica", "", 10)
-self.cell(label_pago, 5, "State:")
-
-self.set_font("Helvetica", "B", 10)
-self.cell(50, 5, data.get("state", "N/A"))
+        self.set_font("Helvetica", "B", 10)
+        self.cell(50, 5, data.get("state", "N/A"))
 
 def generate_pdf(data, services, addresses):
     project_addr_str = "\n".join([a for a in addresses if a.strip()])
@@ -219,8 +218,20 @@ def generate_pdf(data, services, addresses):
     pdf.set_y(current_y + 10)
     totals_x = 110
     
-    tax_rate = data.get("tax_rate", 0)
-tax_amount = data.get("tax_amount", 0)
+       tax_rate = data.get("tax_rate", 0)
+    tax_amount = data.get("tax_amount", 0)
+
+    labels = [
+        "Sub-total:",
+        "Discount:",
+        f"Tax ({tax_rate}%):"
+    ]
+
+    vals = [
+        f"${total_gral:,.2f}",
+        "$0.00",
+        f"${tax_amount:,.2f}"
+    ]
 
 labels = [
     "Sub-total:",
@@ -260,14 +271,14 @@ vals = [
     pdf.cell(total_col_w, 12, "Total:", align='R')
     
     pdf.set_font("Helvetica", "B", 18)
-   final_total = data.get("grand_total", total_gral)
+      final_total = data.get("grand_total", total_gral)
 
-pdf.cell(
-    val_col_w,
-    12,
-    f"${final_total:,.2f}",
-    align='R'
-)
+    pdf.cell(
+        val_col_w,
+        12,
+        f"${final_total:,.2f}",
+        align='R'
+    )
 
     pdf.set_y(totals_y - 2)
     pdf.set_x(10)
@@ -348,11 +359,12 @@ with tab1:
         inv_no = c1.text_input("Invoice #")
         c_name = c2.text_input("Client Name")
         due_d = c3.date_input("Due Date")
-        selected_state = st.selectbox(
-    "State Tax",
-    list(STATE_TAXES.keys())
-)
+               selected_state = st.selectbox(
+            "State Tax",
+            list(STATE_TAXES.keys())
+        )
 
+        tax_rate = STATE_TAXES[selected_state]
 tax_rate = STATE_TAXES[selected_state]
 
     st.subheader("📍 Project Addresses")
@@ -373,7 +385,10 @@ tax_rate = STATE_TAXES[selected_state]
         st.session_state.service_rows[i]['desc'] = d.text_input("Desc", value=serv['desc'], key=f"d_{i}")
         st.session_state.service_rows[i]['qty'] = q.number_input("Qty", min_value=1, value=serv['qty'], key=f"q_{i}")
         st.session_state.service_rows[i]['price'] = p.number_input("Price", min_value=0.0, value=serv['price'], key=f"p_{i}")
-        current_total += st.session_state.service_rows[i]['qty'] * st.session_state.service_rows[i]['price']
+       current_total += (
+    st.session_state.service_rows[i]['qty']
+    * st.session_state.service_rows[i]['price']
+)
         if x.button("🗑️", key=f"del_s_{i}"):
             st.session_state.service_rows.pop(i)
             st.rerun()
