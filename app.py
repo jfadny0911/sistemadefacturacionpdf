@@ -1,96 +1,107 @@
-import base64
-from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
-from html import escape
-from io import BytesIO
+                    generated = generate_pdf(invoice_data, services_to_save, st.session_state.address_rows)
+                    st.session_state.last_invoice_pdf = generated
+                    st.session_state.last_invoice_name = f"Invoice_{inv_no.strip()}.pdf"
+                    st.success("Invoice saved successfully.")
+        except Exception as exc:
+            st.error(f"Error saving invoice: {exc}")
 
-import pandas as pd
-import streamlit as st
-from fpdf import FPDF
-from sqlalchemy import text
+    if st.session_state.get("last_invoice_pdf"):
+        st.download_button(
+            "📥 Download PDF",
+            data=st.session_state.last_invoice_pdf,
+            file_name=st.session_state.get("last_invoice_name", "Invoice.pdf"),
+            mime="application/pdf",
+        )
+        st.subheader("📄 Preview")
+        display_pdf(st.session_state.last_invoice_pdf)
 
-
-# ============================================================
-# CONFIGURACIÓN
-# ============================================================
-st.set_page_config(
-    page_title="Henrry's Garage | Professional System",
-    page_icon="🛠️",
-    layout="wide",
-)
-
-# Conexión configurada en .streamlit/secrets.toml:
-# [connections.postgresql]
-# url = "postgresql://USER:PASSWORD@HOST/DB?sslmode=require"
-conn = st.connection("postgresql", type="sql")
-
-STATE_TAXES = {
-    "Texas": 8.25,
-    "California": 7.25,
-    "Florida": 6.00,
-    "Nevada": 8.38,
-    "New York": 8.00,
-    "Arizona": 5.60,
-    "Georgia": 4.00,
-    "Illinois": 6.25,
-    "Colorado": 2.90,
-    "Washington": 6.50,
-}
-
-BLUE = (22, 58, 105)
-ORANGE = (255, 165, 0)
-LIGHT_GRAY = (245, 245, 245)
-DARK = (30, 30, 30)
-
-
-# ============================================================
-# ESTADO DE STREAMLIT
-# ============================================================
-if "address_rows" not in st.session_state:
-    st.session_state.address_rows = [""]
-
-if "service_rows" not in st.session_state:
-    st.session_state.service_rows = [{"desc": "", "qty": 1, "price": 0.0}]
-
-if "last_pdf" not in st.session_state:
-    st.session_state.last_pdf = None
-
-
-# ============================================================
-# FUNCIONES AUXILIARES
-# ============================================================
-def money(value):
-    """Convierte un valor a Decimal de forma segura."""
+# -----------------------------------------------------------------------------
+# HISTORIAL DE FACTURAS
+# -----------------------------------------------------------------------------
+with history_tab:
+    st.subheader("📜 Saved Invoices")
+    search_text = st.text_input("Search by invoice number or client", key="history_search")
     try:
-        return Decimal(str(value or 0))
-    except (InvalidOperation, TypeError, ValueError):
-        return Decimal("0.00")
+        with conn.session as session:
+            result = session.execute(text("""
+                SELECT id, inv_num, cliente, total_amount, tax_rate, tax_amount,
+                       total_with_tax, state, fecha_hoy, project_addr
+                FROM invoices
+                ORDER BY id DESC
+            """))
+            history_df = pd.DataFrame(result.fetchall(), columns=result.keys())
 
+        if not history_df.empty:
+            if search_text.strip():
+                query_value = search_text.strip().lower()
+                mask = (
+                    history_df["inv_num"].astype(str).str.lower().str.contains(query_value, na=False)
+                    | history_df["cliente"].astype(str).str.lower().str.contains(query_value, na=False)
+                )
+                history_df = history_df[mask]
 
-def money_float(value):
-    return float(money(value).quantize(Decimal("0.01")))
+            if history_df.empty:
+                st.info("No invoices match your search.")
+            else:
+                for _, row in history_df.iterrows():
+                    with st.expander(f"📅 {row['fecha_hoy']} | Inv: {row['inv_num']} | Client: {row['cliente']}"):
+                        total_value = row.get("total_with_tax")
+                        if pd.isna(total_value):
+                            total_value = row.get("total_amount", 0)
+                        st.write(f"**Total:** ${float(total_value or 0):,.2f}")
+                        st.write(f"**Addresses:** {row.get('project_addr') or ''}")
+                        if st.button(f"Re-Generate PDF #{row['inv_num']}", key=f"regenerate_{row['id']}"):
+                            try:
+                                with conn.session as session:
+                                    items_result = session.execute(
+                                        text("""
+                                            SELECT description, quantity, unit_price
+                                            FROM invoice_items
+                                            WHERE invoice_id = :invoice_id
+                                            ORDER BY id
+                                        """),
+                                        {"invoice_id": int(row["id"])},
+                                    )
+                                    items = [
+                                        {"desc": item.description, "qty": int(item.quantity), "price": float(item.unit_price)}
+                                        for item in items_result
+                                    ]
 
-
-def clean_text(value):
-    """Evita errores con caracteres no compatibles con Helvetica."""
-    return str(value or "").encode("latin-1", "replace").decode("latin-1")
-
-
-def calculate_totals(services, tax_rate):
-    subtotal = sum(
-        (money(item.get("qty", 0)) * money(item.get("price", 0))
-         for item in services),
-        Decimal("0.00"),
-    )
-    subtotal = subtotal.quantize(Decimal("0.01"))
-    tax = (subtotal * money(tax_rate) / Decimal("100")).quantize(
-        Decimal("0.01")
-    )
-    total = (subtotal + tax).quantize(Decimal("0.01"))
-    return subtotal, tax, total
-
-
-def normalize_services(services):
-    """Conserva únicamente servicios con descripción y valores válidos."""
-    normalized = []
-    for item in services:
+                                if not items:
+                                    st.warning("This invoice has no saved line items.")
+                                else:
+                                    saved_subtotal = money(row.get("total_amount", 0))
+                                    saved_tax_rate = float(row.get("tax_rate") or 0)
+                                    saved_tax = money(row.get("tax_amount", 0))
+                                    saved_total = money(row.get("total_with_tax", saved_subtotal + saved_tax))
+                                    invoice_data = {
+                                        "address": my_address,
+                                        "phone": my_phone,
+                                        "email": my_email,
+                                        "client_name": str(row["cliente"]),
+                                        "inv_num": str(row["inv_num"]),
+                                        "date": format_date(row["fecha_hoy"]),
+                                        # La tabla original no almacena due_date; se muestra la fecha de factura.
+                                        "due_date": format_date(row["fecha_hoy"]),
+                                        "payable_to": my_payable,
+                                        "state": str(row.get("state") or "N/A"),
+                                        "tax_rate": saved_tax_rate,
+                                        "tax_amount": float(saved_tax),
+                                        "grand_total": float(saved_total),
+                                    }
+                                    addresses = str(row.get("project_addr") or "").split(" | ")
+                                    regenerated = generate_pdf(invoice_data, items, addresses)
+                                    st.download_button(
+                                        "📥 Download regenerated PDF",
+                                        data=regenerated,
+                                        file_name=f"Invoice_{row['inv_num']}.pdf",
+                                        mime="application/pdf",
+                                        key=f"download_regenerated_{row['id']}",
+                                    )
+                            except Exception as exc:
+                                st.error(f"Error regenerating invoice: {exc}")
+        else:
+            st.info("No invoices found.")
+    except Exception as exc:
+        st.error(f"Error loading history: {exc}")
+        st.caption("Verifica que la conexión de Neon y las tablas invoices e invoice_items estén configuradas.")
