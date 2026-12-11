@@ -385,9 +385,7 @@ tax_rate = STATE_TAXES[selected_state]
         st.session_state.service_rows[i]['desc'] = d.text_input("Desc", value=serv['desc'], key=f"d_{i}")
         st.session_state.service_rows[i]['qty'] = q.number_input("Qty", min_value=1, value=serv['qty'], key=f"q_{i}")
         st.session_state.service_rows[i]['price'] = p.number_input("Price", min_value=0.0, value=serv['price'], key=f"p_{i}")
-       current_total += (
-    st.session_state.service_rows[i]['qty']
-    * st.session_state.service_rows[i]['price']
+       current_total += (st.session_state.service_rows[i]['qty'] * st.session_state.service_rows[i]['price']
 )
         if x.button("🗑️", key=f"del_s_{i}"):
             st.session_state.service_rows.pop(i)
