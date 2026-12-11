@@ -386,10 +386,13 @@ def generate_pdf(data, services, addresses):
     pdf.set_font("Helvetica", "", 7.5)
     pdf.set_text_color(80, 80, 80)
     terms = (
-        "***WARRANTY BEGINS FROM THE DATE OF THE INVOICE***\\n"
+                "***WARRANTY BEGINS FROM THE DATE OF THE INVOICE***\n"
         "Please send payment within 30 days of receiving this invoice. There will be a 10% "
-        "interest charge per month on late invoice. We are not responsible for damages "
-        "or bad manipulation when opening or closing the garage door."
+        "interest charge per month on late invoice. For installation on a new garage "
+        "door, it has a 1-year warranty on factory defects and installation by HENRRY DOORS "
+        "we are not responsible for damages or bad manipulation when opening or closing "
+        "the garage door And 6 months in Opener"
+
     )
     pdf.multi_cell(95, 4, terms)
 
