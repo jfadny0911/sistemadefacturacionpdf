@@ -218,8 +218,8 @@ def generate_pdf(data, services, addresses):
     pdf.set_y(current_y + 10)
     totals_x = 110
     
-       tax_rate = data.get("tax_rate", 0)
-       tax_amount = data.get("tax_amount", 0)
+    tax_rate = data.get("tax_rate", 0)
+    tax_amount = data.get("tax_amount", 0)
 
     labels = [
         "Sub-total:",
