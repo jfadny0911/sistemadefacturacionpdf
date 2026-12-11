@@ -270,8 +270,8 @@ for i in range(3):
         pdf.set_text_color(255, 255, 255)
         pdf.cell(total_col_w, 12, "Total:", align='R')
     
-    pdf.set_font("Helvetica", "B", 18)
-    final_total = data.get("grand_total", total_gral)
+        pdf.set_font("Helvetica", "B", 18)
+        final_total = data.get("grand_total", total_gral)
 
     pdf.cell(
         val_col_w,
