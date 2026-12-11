@@ -11,6 +11,19 @@ st.set_page_config(page_title="Henrry's Garage | Professional System", layout="w
 
 # Conexión a Neon
 conn = st.connection("postgresql", type="sql")
+STATE_TAXES = {
+    "Texas": 8.25,
+    "California": 7.25,
+    "Florida": 6.00,
+    "Nevada": 8.38,
+    "New York": 8.00,
+    "Arizona": 5.60,
+    "Georgia": 4.00,
+    "Illinois": 6.25,
+    "Colorado": 2.90,
+    "Washington": 6.50
+}
+
 
 # Inicializar estados
 if 'address_rows' not in st.session_state:
@@ -128,6 +141,13 @@ class ModernInvoice(FPDF):
         self.cell(label_pago, 5, "Branch Name:")
         self.set_font("Helvetica", "B", 10)
         self.cell(50, 5, "HENRRY'S GARAGE", ln=False)
+        self.set_xy(pago_x, 85)
+
+self.set_font("Helvetica", "", 10)
+self.cell(label_pago, 5, "State:")
+
+self.set_font("Helvetica", "B", 10)
+self.cell(50, 5, data.get("state", "N/A"))
 
 def generate_pdf(data, services, addresses):
     project_addr_str = "\n".join([a for a in addresses if a.strip()])
@@ -199,8 +219,20 @@ def generate_pdf(data, services, addresses):
     pdf.set_y(current_y + 10)
     totals_x = 110
     
-    labels = ["Sub-total:", "Discount:", "Tax (0%):"]
-    vals = [f"${total_gral:,.2f}", "$0.00", "$0.00"]
+    tax_rate = data.get("tax_rate", 0)
+tax_amount = data.get("tax_amount", 0)
+
+labels = [
+    "Sub-total:",
+    "Discount:",
+    f"Tax ({tax_rate}%):"
+]
+
+vals = [
+    f"${total_gral:,.2f}",
+    "$0.00",
+    f"${tax_amount:,.2f}"
+]
     
     totals_y = current_y + 15
     total_col_w = 40
@@ -228,7 +260,14 @@ def generate_pdf(data, services, addresses):
     pdf.cell(total_col_w, 12, "Total:", align='R')
     
     pdf.set_font("Helvetica", "B", 18)
-    pdf.cell(val_col_w, 12, f"${total_gral:,.2f}", align='R')
+   final_total = data.get("grand_total", total_gral)
+
+pdf.cell(
+    val_col_w,
+    12,
+    f"${final_total:,.2f}",
+    align='R'
+)
 
     pdf.set_y(totals_y - 2)
     pdf.set_x(10)
@@ -309,6 +348,12 @@ with tab1:
         inv_no = c1.text_input("Invoice #")
         c_name = c2.text_input("Client Name")
         due_d = c3.date_input("Due Date")
+        selected_state = st.selectbox(
+    "State Tax",
+    list(STATE_TAXES.keys())
+)
+
+tax_rate = STATE_TAXES[selected_state]
 
     st.subheader("📍 Project Addresses")
     for i, addr in enumerate(st.session_state.address_rows):
@@ -332,8 +377,19 @@ with tab1:
         if x.button("🗑️", key=f"del_s_{i}"):
             st.session_state.service_rows.pop(i)
             st.rerun()
+
+tax_amount = current_total * (tax_rate / 100)
+grand_total = current_total + tax_amount
     
-    st.info(f"### **Total: ${current_total:,.2f}**")
+   st.info(
+    f"""
+### Subtotal: ${current_total:,.2f}
+
+Tax ({tax_rate}%): ${tax_amount:,.2f}
+
+### Total Final: ${grand_total:,.2f}
+"""
+)
     if st.button("➕ Add Service"):
         st.session_state.service_rows.append({"desc": "", "qty": 1, "price": 0.0})
         st.rerun()
@@ -346,8 +402,44 @@ with tab1:
         try:
             with conn.session as session:
                 all_addrs = " | ".join([a for a in st.session_state.address_rows if a.strip()])
-                res = session.execute(text("INSERT INTO invoices (inv_num, cliente, project_addr, total_amount, fecha_hoy) VALUES (:inv, :clie, :proj, :total, :hoy) RETURNING id"), 
-                                    {"inv": inv_no, "clie": c_name, "proj": all_addrs, "total": float(current_total), "hoy": hoy})
+               res = session.execute(
+    text("""
+        INSERT INTO invoices (
+            inv_num,
+            cliente,
+            project_addr,
+            total_amount,
+            tax_rate,
+            tax_amount,
+            total_with_tax,
+            state,
+            fecha_hoy
+        )
+        VALUES (
+            :inv,
+            :clie,
+            :proj,
+            :total,
+            :tax_rate,
+            :tax_amount,
+            :total_with_tax,
+            :state,
+            :hoy
+        )
+        RETURNING id
+    """),
+    {
+        "inv": inv_no,
+        "clie": c_name,
+        "proj": all_addrs,
+        "total": float(current_total),
+        "tax_rate": float(tax_rate),
+        "tax_amount": float(tax_amount),
+        "total_with_tax": float(grand_total),
+        "state": selected_state,
+        "hoy": hoy
+    }
+)
                 invoice_id = res.fetchone()[0]
                 for s in st.session_state.service_rows:
                     if s['desc'].strip():
@@ -355,11 +447,21 @@ with tab1:
                                         {"iid": invoice_id, "desc": s['desc'], "qty": int(s['qty']), "prc": float(s['price'])})
                 session.commit()
             
-            pdf_info = {
-                "address": my_address, "phone": my_phone, "email": my_email,
-                "client_name": c_name, "inv_num": inv_no, "date": hoy, 
-                "due_date": due_d.strftime("%m/%d/%Y"), "payable_to": my_payable
-            }
+           pdf_info = {
+    "address": my_address,
+    "phone": my_phone,
+    "email": my_email,
+    "client_name": c_name,
+    "inv_num": inv_no,
+    "date": hoy,
+    "due_date": due_d.strftime("%m/%d/%Y"),
+    "payable_to": my_payable,
+
+    "state": selected_state,
+    "tax_rate": tax_rate,
+    "tax_amount": tax_amount,
+    "grand_total": grand_total
+}
             pdf_bytes = generate_pdf(pdf_info, st.session_state.service_rows, st.session_state.address_rows)
             
             st.success("Saved! You can view it below or check the History tab.")
