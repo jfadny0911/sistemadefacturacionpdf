@@ -273,23 +273,18 @@ for i in range(3):
         pdf.set_font("Helvetica", "B", 18)
         final_total = data.get("grand_total", total_gral)
 
-    pdf.cell(
-        val_col_w,
-        12,
-        f"${final_total:,.2f}",
-        align='R'
-    )
+        pdf.cell(val_col_w,12, f"${final_total:,.2f}", align='R')
 
-    pdf.set_y(totals_y - 2)
-    pdf.set_x(10)
+        pdf.set_y(totals_y - 2)
+        pdf.set_x(10)
     
-    pdf.set_font("Helvetica", "B", 12)
-    pdf.set_text_color(*pdf.azul_vivo)
-    pdf.cell(0, 7, "TERM AND CONDITIONS", ln=True)
+        pdf.set_font("Helvetica", "B", 12)
+        pdf.set_text_color(*pdf.azul_vivo)
+        pdf.cell(0, 7, "TERM AND CONDITIONS", ln=True)
     
-    pdf.set_font("Helvetica", "", 9)
-    pdf.set_text_color(80, 80, 80)
-    terms_text = (
+        pdf.set_font("Helvetica", "", 9)
+        pdf.set_text_color(80, 80, 80)
+         terms_text = (
         "***WARRANTY BEGINS FROM THE DATE OF THE INVOICE***\n"
         "Please send payment within 30 days of receiving this invoice. There will be a 10% "
         "interest charge per month on late invoice. For installation on a new garage "
