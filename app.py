@@ -252,7 +252,7 @@ val_col_w = 40
 pdf.set_fill_color(*pdf.gris_fondo)
 pdf.rect(totals_x, totals_y - 2, 90, 25, 'F')
     
-    for i in range(3):
+for i in range(3):
         pdf.set_xy(totals_x, totals_y + (i*7))
         pdf.set_font("Helvetica", "B", 10)
         pdf.set_text_color(100, 100, 100)
